@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>สแกนเอกสาร</title>
-<meta name="claude:search" content="Document scanner app in Thai for phones, similar to CamScanner. Take or choose photos of paper; the page finds the edges, straightens the sheet, cleans shadows, and keeps several pages in order. Adjust corners, filters and rotation, then save as PDF or JPG or send to another app. Carbon blue screen with white paper and red buttons.">
+<meta name="claude:search" content="Document scanner app in Thai for phones, similar to CamScanner. Take or choose photos of paper; the page finds the edges, straightens the sheet, cleans shadows, and keeps several pages in order. Every scan stays in a searchable library on the device. Adjust corners, filters and rotation, then save as PDF or JPG or send to another app. Carbon blue screen with white paper and red buttons.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2540c4">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,7 +40,19 @@ h1{font-size:clamp(32px,8vw,46px);line-height:1.15;margin:0 0 6px}
 p{margin:0 auto;max-width:34em}
 .link{background:none;text-decoration:underline;text-underline-offset:4px}
 
-#name{width:calc(100% - 32px);margin:8px 16px 0;background:none;border:0;border-bottom:2px solid #8fa0f0;padding:8px 0;font-weight:700;font-size:19px;border-radius:0}
+#lib{flex:1;min-height:0;display:flex;flex-direction:column;text-align:left}
+#lib header{padding:14px 16px 10px}#lib h1{font-size:30px;margin:0 0 8px}
+#find{width:100%;min-height:48px;border:0;border-radius:10px;padding:8px 14px;background:#fff;color:var(--ink);font-size:16px}#find::placeholder{color:#59618c}
+#docs{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:4px 16px 8px;display:grid;gap:10px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+#docs li{display:flex;background:#fff;color:var(--ink);border-radius:12px;overflow:hidden}
+#docs li button{background:none;border-radius:12px}#docs :focus-visible{outline-color:var(--red);outline-offset:-3px}
+#docs .open{flex:1;justify-content:flex-start;gap:14px;padding:10px;text-align:left}#docs .del{width:52px;padding:0;color:#59618c}
+#docs img{width:54px;height:72px;object-fit:cover;object-position:top;border:1px solid #c9d1f5;border-radius:4px;flex:none;background:#fff}
+#docs b{display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;overflow-wrap:anywhere}
+#docs small{font-size:14px;font-weight:400;color:#4a527d}
+#room{font-size:13px;padding:4px 16px 0;max-width:none;text-align:center}
+#top{display:flex;align-items:center;gap:8px;padding:8px 16px 0}#top button{flex:none;padding:8px 14px 8px 8px}
+#name{flex:1;background:none;border:0;border-bottom:2px solid #8fa0f0;padding:8px 0;font-weight:700;font-size:19px;border-radius:0}
 #stage{flex:1;min-height:0;position:relative;margin:14px 16px 8px}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 0 var(--deep))}
 .panel{display:flex;flex-direction:column;min-height:0}
@@ -99,6 +111,12 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
 <main id="app">
 <div id="inst" hidden><button id="instGo">ติดตั้งแอปลงมือถือ</button><button id="instNo" aria-label="ซ่อนปุ่มติดตั้ง">ปิด</button></div>
 <section id="home">
+ <div id="lib" hidden>
+  <header><h1>คลังเอกสาร</h1><input type="search" id="find" placeholder="ค้นหาชื่อเอกสาร" aria-label="ค้นหาชื่อเอกสาร" autocomplete="off"></header>
+  <ul id="docs"></ul>
+  <p id="none" hidden>ไม่พบเอกสารชื่อนี้</p>
+  <p id="room"></p>
+ </div>
  <svg class="art" viewBox="0 0 400 380" preserveAspectRatio="xMidYMid meet" overflow="visible" aria-hidden="true">
   <path d="M-900 250H1300V1500H-900z" fill="#1a2f9c"/>
   <path d="M120 78 298 52 342 318 96 338z" fill="#15267f" transform="translate(10 14)"/>
@@ -115,7 +133,7 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
 </section>
 
 <section id="pages" hidden>
- <input id="name" aria-label="ชื่อเอกสาร" maxlength="80" autocomplete="off">
+ <div id="top"><button id="back"><svg class="i"><use href="#lf"/></svg>คลัง</button><input id="name" aria-label="ชื่อเอกสาร" maxlength="80" autocomplete="off"></div>
  <div class="split">
   <div id="stage"><img id="view" alt="หน้าที่สแกนแล้ว"></div>
   <div class="panel">
@@ -167,6 +185,11 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
   <button class="blue" id="save">บันทึกลงเครื่อง</button>
   <button class="plain" id="close">ปิด</button>
  </div>
+</dialog>
+<dialog id="ask" aria-labelledby="ah">
+ <h2 id="ah">ลบเอกสารนี้ออกจากคลังไหม</h2>
+ <p id="askText" style="margin:0 0 16px"></p>
+ <div class="acts"><button class="red" style="color:#fff" id="askYes">ลบถาวร</button><button class="plain" id="askNo">เก็บไว้</button></div>
 </dialog>
 <dialog id="how" aria-labelledby="hh">
  <h2 id="hh">ติดตั้งแอป</h2>
@@ -335,10 +358,20 @@ function makePdf(pages,title,size){ // pages: {bytes,w,h}
 
 /* ---------- saved pages (this device only) ---------- */
 let dbp=null;
-const db=()=>dbp||=new Promise((ok,no)=>{const r=indexedDB.open('doc-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('pages',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const store=async f=>{try{const d=await db();return await new Promise((ok,no)=>{const t=d.transaction('pages','readwrite'),r=f(t.objectStore('pages'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}catch(e){return null}};
-const put=p=>{const{url,...r}=p;return store(s=>s.put(r))};
-const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+// pages: one record per page, tied to its document by "doc". docs: name, dates, page count and a small cover.
+// Version 1 held a single unnamed document; its pages become the first one in the library.
+const OLD='first-document';
+const db=()=>dbp||=new Promise((ok,no)=>{const r=indexedDB.open('doc-scan',2);
+ r.onupgradeneeded=e=>{const d=r.result,s=e.oldVersion<1?d.createObjectStore('pages',{keyPath:'id'}):r.transaction.objectStore('pages');
+  s.createIndex('doc','doc');d.createObjectStore('docs',{keyPath:'id'});
+  if(e.oldVersion===1)s.openCursor().onsuccess=c=>{const k=c.target.result;if(!k)return;if(k.value.out)k.update({...k.value,doc:OLD});k.continue()}};
+ r.onblocked=()=>toast('ปิดแอปสแกนที่เปิดอยู่หน้าต่างอื่นก่อน เพื่อเปิดคลัง');
+ r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
+const store=async(f,name='pages')=>{try{const d=await db();return await new Promise((ok,no)=>{const t=d.transaction(name,'readwrite'),r=f(t.objectStore(name));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}catch(e){console.error(e);return null}};
+let warned=false;
+const saved=r=>{if(r===null&&!warned){warned=true;toast('เก็บลงคลังไม่ได้ พื้นที่อาจเต็ม กดบันทึก/ส่ง เพื่อเก็บเป็นไฟล์แทน')}return r};
+const put=async p=>{const{url,...r}=p;return saved(await store(s=>s.put(r)))};
+const putDoc=async d=>saved(await store(s=>s.put(d),'docs'));const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 
 /* ---------- installing on the phone ---------- */
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1),line=/\bLine\//i.test(ua),inApp=line||/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|; wv\)/i.test(ua);
@@ -363,7 +396,7 @@ $('howNo').onclick=()=>$('how').close();
 if(site&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- state ---------- */
-let pages=[],cur=0,cache={},filter=ls('scan-filter')||'color',dl=null;
+let doc=null,docs=[],pages=[],cur=0,cache={},filter=ls('scan-filter')||'color',dl=null;
 if(!FILTERS.some(f=>f[0]===filter))filter='color';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return`สแกน ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`};
@@ -378,9 +411,59 @@ async function process(p){
  p.out=await toBlob(c,.9);p.w=c.width;p.h=c.height;if(p.url)URL.revokeObjectURL(p.url);p.url=URL.createObjectURL(p.out);
  await put(p)}
 
-function show(v){for(const id of['home','pages','crop'])$(id).hidden=id!==v;$('bar').hidden=v==='crop';$('inst').hidden=v==='crop'||!canInstall}
+function show(v){for(const id of['home','pages','crop'])$(id).hidden=id!==v;$('bar').hidden=v==='crop';if(v!=='home')enter();$('inst').hidden=v==='crop'||!canInstall}
+/* ---------- library ---------- */
+// The phone's Back button goes page editor -> library instead of leaving the app.
+const inside=()=>!!(history.state&&history.state.inside);
+const enter=()=>{try{if(!inside())history.pushState({inside:1},'')}catch(e){}};
+addEventListener('popstate',()=>{if(inside())return;
+ if(!$('busy').hidden)return enter();
+ if(!$('crop').hidden){C=null;paint()}else if(!$('pages').hidden)goHome()});
+const when=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let covers=[];
+function goHome(){
+ pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];doc=null;cur=0;cache={};
+ show('home');$('export').hidden=true;paintDocs();
+ try{if(inside())history.back()}catch(e){}}
+function paintDocs(){
+ const any=docs.length>0,q=$('find').value.trim().toLowerCase();
+ $('lib').hidden=!any;for(const e of document.querySelectorAll('#home>.art,#home>.txt'))e.toggleAttribute('hidden',any);
+ covers.forEach(u=>URL.revokeObjectURL(u));covers=[];if(!any)return;
+ const list=docs.filter(d=>d.name.toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+ $('none').hidden=!!list.length;
+ $('docs').replaceChildren(...list.map(d=>{
+  const li=document.createElement('li'),o=document.createElement('button'),x=document.createElement('button'),im=new Image,s=document.createElement('span'),b=document.createElement('b'),m=document.createElement('small');
+  if(d.cover){im.src=URL.createObjectURL(d.cover);covers.push(im.src)}im.alt='';b.textContent=d.name;m.textContent=`${d.n} หน้า · ${when(d.updated)}`;
+  s.append(b,m);o.className='open';o.append(im,s);o.onclick=()=>openDoc(d);
+  x.className='del';x.setAttribute('aria-label','ลบ '+d.name);x.innerHTML='<svg class="i"><use href="#bin"/></svg>';x.onclick=()=>askDelete(d);
+  li.append(o,x);return li}));
+ $('room').textContent=`${docs.length} เอกสาร เก็บในเครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหายไป`;
+ if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if(docs.length)$('room').textContent=`${docs.length} เอกสาร ใช้พื้นที่ ${mb(e.usage||0)} เก็บในเครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหายไป`}).catch(()=>{})}
+const pagesOf=id=>store(s=>s.index('doc').getAll(id));
+const openDoc=d=>busy('กำลังเปิดเอกสาร…',async()=>{
+ const r=await pagesOf(d.id);if(!r||!r.length)return toast('เปิดเอกสารนี้ไม่ได้');
+ doc=d;pages=r.sort((a,b)=>a.ord-b.ord);pages.forEach(p=>p.url=URL.createObjectURL(p.out));cur=0;renum();$('name').value=d.name;paint()});
+// Called after every change to the open document.
+async function keep(){
+ const d=doc;if(!d)return;const p=pages[0];
+ if(!p){docs=docs.filter(x=>x!==d);await store(s=>s.delete(d.id),'docs');return}
+ if(!docs.includes(d))docs.push(d);
+ d.n=pages.length;d.updated=Date.now();
+ if(d.coverOf!==p.out){d.cover=await toBlob(draw(await loadImg(p.out),260),.8);d.coverOf=p.out}
+ const{coverOf,...r}=d;await putDoc(r)}
+const done=()=>{paint();return keep().catch(e=>console.error(e))};
+let doomed=null;
+function askDelete(d){doomed=d;$('askText').textContent=`“${d.name}” ${d.n} หน้า จะถูกลบออกจากคลังและกู้คืนไม่ได้ ไฟล์ที่เคยบันทึกหรือส่งไปแล้วยังอยู่`;$('ask').showModal()}
+$('askNo').onclick=()=>$('ask').close();
+$('askYes').onclick=()=>{$('ask').close();const d=doomed;doomed=null;if(d)busy('กำลังลบ…',async()=>{
+ const keys=await store(s=>s.index('doc').getAllKeys(d.id));
+ if(!keys||await store(s=>{keys.forEach(k=>s.delete(k))})===null||await store(s=>s.delete(d.id),'docs')===null)return toast('ลบไม่สำเร็จ ลองอีกครั้ง');
+ docs=docs.filter(x=>x!==d);paintDocs();toast('ลบเอกสารแล้ว')})};
+$('find').oninput=paintDocs;
+$('back').onclick=()=>goHome();
+
 function paint(){
- if(!pages.length){show('home');$('export').hidden=true;return}
+ if(!pages.length)return goHome();
  cur=Math.max(0,Math.min(cur,pages.length-1));const p=pages[cur];show('pages');$('export').hidden=false;
  $('view').src=p.url;$('view').alt=`หน้าที่ ${cur+1} จาก ${pages.length}`;
  const st=$('strip');st.replaceChildren(...pages.map((q,i)=>{const b=document.createElement('button');b.style.backgroundImage=`url(${q.url})`;b.setAttribute('aria-label','หน้าที่ '+(i+1));b.setAttribute('aria-current',i===cur);const s=document.createElement('span');s.textContent=i+1;b.append(s);b.onclick=()=>{cur=i;paint()};return b}));
@@ -389,18 +472,18 @@ function paint(){
  $('tone').value=p.tone;$('tL').disabled=!cur;$('tR').disabled=cur===pages.length-1}
 
 async function addPhotos(files){
- files=[...files];if(!files.length)return;let missed=0;const fresh=[];
+ files=[...files];if(!files.length)return;const d=doc||{id:uid(),name:stamp(),created:Date.now(),updated:Date.now(),n:0};let missed=0;const fresh=[];
  await busy('กำลังหาขอบกระดาษ…',async()=>{
   for(const[i,f]of files.entries()){
    if(files.length>1)$('busy').textContent=`กำลังสแกนรูปที่ ${i+1} จาก ${files.length}…`;
    let c;try{c=draw(await loadImg(f),2600)}catch(e){missed++;continue}
-   const found=detect(c),p={id:uid(),ord:pages.length+fresh.length,orig:await toBlob(c,.92),pts:found||inset(),filter,tone:0,rot:0};
+   const found=detect(c),p={id:uid(),doc:d.id,ord:pages.length+fresh.length,orig:await toBlob(c,.92),pts:found||inset(),filter,tone:0,rot:0};
    if(files.length>1){if(!found)p.pts=whole();await process(p)}fresh.push(p)}
  });
  if(missed)toast(`เปิดไม่ได้ ${missed} รูป ลองใช้ไฟล์ JPG หรือ PNG`);
  if(!fresh.length)return;
- if(!pages.length){$('name').value=stamp();ls('scan-name',$('name').value)}
- if(files.length>1){pages.push(...fresh);cur=pages.length-fresh.length;paint()}
+ if(!doc){doc=d;$('name').value=d.name;try{navigator.storage.persist().catch(()=>{})}catch(e){}}
+ if(files.length>1){pages.push(...fresh);cur=pages.length-fresh.length;done()}
  else openCrop(fresh[0],true)}
 
 /* ---------- corner editor ---------- */
@@ -436,18 +519,22 @@ $('cAuto').onclick=()=>{const q=detect(C.src);if(q){C.pts=q;cropDraw()}else toas
 $('cFull').onclick=()=>{C.pts=whole();cropDraw()};
 $('cNo').onclick=()=>{C=null;paint()};
 $('cOk').onclick=()=>{if(!convex(C.pts)||area4(C.pts)<.01)return toast('มุมไขว้กันอยู่ ลากให้เป็นรูปสี่เหลี่ยมก่อน');
- busy('กำลังทำให้เป็นเอกสาร…',async()=>{const{p,isNew}=C;p.pts=C.pts;await process(p);if(isNew){pages.push(p);cur=pages.length-1}C=null;paint()})};
+ busy('กำลังทำให้เป็นเอกสาร…',async()=>{const{p,isNew}=C;p.pts=C.pts;await process(p);if(isNew){pages.push(p);cur=pages.length-1}C=null;done()})};
 
 /* ---------- page tools ---------- */
-$('filters').replaceChildren(...FILTERS.map(([f,n])=>{const b=document.createElement('button');b.dataset.f=f;b.textContent=n;b.onclick=()=>busy('กำลังปรับสี…',async()=>{const p=pages[cur];p.filter=filter=f;ls('scan-filter',f);await process(p);paint()});return b}));
-$('tone').onchange=e=>{const v=+e.target.value;busy('กำลังปรับความเข้ม…',async()=>{pages[cur].tone=v;await process(pages[cur]);paint()})};
-$('tRot').onclick=()=>busy('กำลังหมุน…',async()=>{const p=pages[cur];p.rot=(p.rot+1)%4;await process(p);paint()});
+$('filters').replaceChildren(...FILTERS.map(([f,n])=>{const b=document.createElement('button');b.dataset.f=f;b.textContent=n;b.onclick=()=>busy('กำลังปรับสี…',async()=>{const p=pages[cur];p.filter=filter=f;ls('scan-filter',f);await process(p);done()});return b}));
+$('tone').onchange=e=>{const v=+e.target.value;busy('กำลังปรับความเข้ม…',async()=>{pages[cur].tone=v;await process(pages[cur]);done()})};
+$('tRot').onclick=()=>busy('กำลังหมุน…',async()=>{const p=pages[cur];p.rot=(p.rot+1)%4;await process(p);done()});
 $('tCrop').onclick=()=>openCrop(pages[cur],false);
 const renum=()=>pages.forEach((p,i)=>{if(p.ord!==i){p.ord=i;put(p)}});
-const swap=d=>{const j=cur+d;[pages[cur],pages[j]]=[pages[j],pages[cur]];cur=j;renum();paint()};
+const swap=d=>{const j=cur+d;[pages[cur],pages[j]]=[pages[j],pages[cur]];cur=j;renum();done()};
 $('tL').onclick=()=>swap(-1);$('tR').onclick=()=>swap(1);
-$('tDel').onclick=()=>{const i=cur,[p]=pages.splice(i,1);store(s=>s.delete(p.id));renum();paint();toast(`ลบหน้าที่ ${i+1} แล้ว`,()=>{pages.splice(i,0,p);cur=i;put(p);renum();paint()})};
-$('name').oninput=e=>ls('scan-name',e.target.value);
+$('tDel').onclick=async()=>{const i=cur,d=doc,[p]=pages.splice(i,1);store(s=>s.delete(p.id));renum();
+ const saving=keep();paint();
+ toast(`ลบหน้าที่ ${i+1} แล้ว`,async()=>{await saving;
+  if(doc===d){pages.splice(i,0,p);cur=i;put(p);renum();done()}
+  else{p.ord=i-.5;await put(p);if(!docs.includes(d)){docs.push(d);d.n=1;await putDoc((({coverOf,...r})=>r)(d))}await openDoc(d);cur=Math.max(0,pages.findIndex(x=>x.id===p.id));done()}})};
+$('name').oninput=e=>{if(doc){doc.name=e.target.value.trim()||stamp();keep()}};
 for(const id of['shoot','pick'])$(id).onchange=e=>{const f=[...e.target.files];e.target.value='';addPhotos(f)};
 
 /* ---------- export ---------- */
@@ -531,7 +618,17 @@ function samplePhoto(){
 $('sample').onclick=async()=>{const b=await toBlob(samplePhoto(),.92);addPhotos([b])};
 
 /* ---------- start ---------- */
-store(s=>s.getAll()).then(r=>{if(!r||!r.length||pages.length)return;pages=r.filter(p=>p.out).sort((a,b)=>a.ord-b.ord);pages.forEach(p=>p.url=URL.createObjectURL(p.out));$('name').value=ls('scan-name')||stamp();if($('crop').hidden)paint()});
+(async()=>{
+ try{if(inside())history.replaceState(null,'')}catch(e){}
+ const list=await store(s=>s.getAll(),'docs')||[],have=new Set(list.map(d=>d.id));
+ // Pages whose document record is missing (moved from the old version, or an interrupted save) get one.
+ const keys=await new Promise(async ok=>{const o=new Set;try{const q=(await db()).transaction('pages').objectStore('pages').index('doc').openKeyCursor(null,'nextunique');q.onsuccess=()=>{const c=q.result;if(!c)return ok(o);o.add(c.key);c.continue()};q.onerror=()=>ok(o)}catch(e){ok(o)}});
+ for(const id of keys)if(!have.has(id)){const ps=(await pagesOf(id)||[]).sort((a,b)=>a.ord-b.ord);if(!ps.length)continue;
+  const d={id,name:(id===OLD&&ls('scan-name'))||stamp(),created:Date.now(),updated:Date.now(),n:ps.length};
+  try{d.cover=await toBlob(draw(await loadImg(ps[0].out),260),.8)}catch(e){}
+  await putDoc(d);list.push(d)}
+ docs=list.concat(docs.filter(d=>!list.some(x=>x.id===d.id)));
+ if(!$('home').hidden)paintDocs()})();
 }
 </script>
 </body>
