@@ -5,6 +5,12 @@
 <title>สแกนเอกสาร</title>
 <meta name="claude:search" content="Document scanner app in Thai for phones, similar to CamScanner. Take or choose photos of paper; the page finds the edges, straightens the sheet, cleans shadows, and keeps several pages in order. Adjust corners, filters and rotation, then save as PDF or JPG or send to another app. Carbon blue screen with white paper and red buttons.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2540c4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="สแกนเอกสาร">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light;--blue:#2540c4;--deep:#1a2f9c;--pale:#dfe5ff;--ink:#131a3d;--red:#d92b22;--paper:#fff}
@@ -25,6 +31,8 @@ label.red,button.red{background:var(--red)}#bar{position:relative}#home:not([hid
 footer{display:flex;gap:10px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 footer>*{flex:1;white-space:nowrap;padding-inline:8px!important}
 
+#inst{display:flex;gap:8px;padding:10px 16px 0;position:relative;z-index:1}#inst button{min-height:44px}#instGo{flex:1;background:#fff;color:var(--ink)}
+#how ol{margin:0 0 16px;padding-left:1.4em}#how li{margin:6px 0}
 #home{text-align:center}
 #home .art{flex:1;min-height:0;width:100%;display:block}
 #home .txt{position:relative;padding:4px 20px 8px}
@@ -89,6 +97,7 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
 </svg>
 
 <main id="app">
+<div id="inst" hidden><button id="instGo">ติดตั้งแอปลงมือถือ</button><button id="instNo" aria-label="ซ่อนปุ่มติดตั้ง">ปิด</button></div>
 <section id="home">
  <svg class="art" viewBox="0 0 400 380" preserveAspectRatio="xMidYMid meet" overflow="visible" aria-hidden="true">
   <path d="M-900 250H1300V1500H-900z" fill="#1a2f9c"/>
@@ -156,6 +165,11 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
   <button class="blue" id="save">บันทึกลงเครื่อง</button>
   <button class="plain" id="close">ปิด</button>
  </div>
+</dialog>
+<dialog id="how" aria-labelledby="hh">
+ <h2 id="hh">ติดตั้งแอป</h2>
+ <ol id="steps"></ol>
+ <div class="acts"><button class="blue" id="howOpen" hidden>เปิดในเบราว์เซอร์หลัก</button><button class="blue" id="howCopy">คัดลอกลิงก์</button><button class="plain" id="howNo">ปิด</button></div>
 </dialog>
 <div id="busy" role="status" hidden></div>
 <div id="toast" role="status" hidden><span></span><button hidden>เลิกทำ</button></div>
@@ -324,6 +338,28 @@ const store=async f=>{try{const d=await db();return await new Promise((ok,no)=>{
 const put=p=>{const{url,...r}=p;return store(s=>s.put(r))};
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 
+/* ---------- installing on the phone ---------- */
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1),line=/\bLine\//i.test(ua),inApp=line||/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|; wv\)/i.test(ua);
+const site=/^https?:$/.test(location.protocol)&&self===top&&!window.claude;
+const later=()=>{try{return sessionStorage.getItem('scan-noinstall')==='1'}catch(e){return false}};
+let ask=null,canInstall=site&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone&&!later();
+const noInst=()=>{canInstall=false;$('inst').hidden=true};
+$('inst').hidden=!canInstall;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',noInst);
+$('instNo').onclick=()=>{try{sessionStorage.setItem('scan-noinstall','1')}catch(e){}noInst()};
+$('instGo').onclick=()=>{
+ if(ask){const a=ask;ask=null;a.prompt();return}
+ const s=inApp?['ตอนนี้เปิดอยู่ในเบราว์เซอร์ของแอปอื่น ซึ่งติดตั้งไม่ได้',ios?'เปิดลิงก์นี้ใน Safari':'เปิดลิงก์นี้ใน Chrome','กดปุ่ม “ติดตั้งแอปลงมือถือ” อีกครั้ง']
+  :ios?['กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ถ้าไม่เห็น ให้กดปุ่มเมนู ••• ก่อน','เลื่อนลงแล้วเลือก “เพิ่มไปยังหน้าจอโฮม”','กด “เพิ่ม”']
+  :['กดเมนู ⋮ ของเบราว์เซอร์','เลือก “ติดตั้งแอป” หรือ “เพิ่มลงในหน้าจอหลัก”','กด “ติดตั้ง”'];
+ $('steps').replaceChildren(...s.map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
+ $('howOpen').hidden=!line;$('how').showModal()};
+$('howOpen').onclick=()=>{location.href=location.origin+location.pathname+'?openExternalBrowser=1'};
+$('howCopy').onclick=async e=>{const b=e.target,u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);b.textContent='คัดลอกแล้ว'}catch(x){b.textContent=u}};
+$('howNo').onclick=()=>$('how').close();
+if(site&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---------- state ---------- */
 let pages=[],cur=0,cache={},filter=ls('scan-filter')||'color',dl=null;
 if(!FILTERS.some(f=>f[0]===filter))filter='color';
@@ -340,7 +376,7 @@ async function process(p){
  p.out=await toBlob(c,.9);p.w=c.width;p.h=c.height;if(p.url)URL.revokeObjectURL(p.url);p.url=URL.createObjectURL(p.out);
  await put(p)}
 
-function show(v){for(const id of['home','pages','crop'])$(id).hidden=id!==v;$('bar').hidden=v==='crop'}
+function show(v){for(const id of['home','pages','crop'])$(id).hidden=id!==v;$('bar').hidden=v==='crop';$('inst').hidden=v==='crop'||!canInstall}
 function paint(){
  if(!pages.length){show('home');$('export').hidden=true;return}
  cur=Math.max(0,Math.min(cur,pages.length-1));const p=pages[cur];show('pages');$('export').hidden=false;
