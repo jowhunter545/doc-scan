@@ -162,6 +162,8 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:500;padding:0 0 4
  <p id="info" role="status"></p>
  <div class="acts">
   <button class="red" style="color:#fff" id="share" hidden>ส่งไปแอปอื่น</button>
+  <button class="red" style="color:#fff" id="gal" hidden>บันทึกลงแกลเลอรี</button>
+  <button class="plain" id="galDir" hidden>เปลี่ยนโฟลเดอร์รูป</button>
   <button class="blue" id="save">บันทึกลงเครื่อง</button>
   <button class="plain" id="close">ปิด</button>
  </div>
@@ -453,10 +455,36 @@ let files=[],job=0;
 const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
 const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1)+' MB';
 const canSend=fs=>{try{return!!(navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}};
+// Android downloads land in Download, which many gallery apps skip. Writing into Pictures or DCIM should show up.
+const canGal=/Android/i.test(navigator.userAgent)&&self===top&&'showDirectoryPicker'in window;
+let dir=null;
+const keepDir=h=>{dir=h;return store(s=>h?s.put({id:'__dir',handle:h}):s.delete('__dir'))};
+if(canGal)store(s=>s.get('__dir')).then(r=>{if(r&&r.handle)dir=r.handle});
+const galHint=()=>dir?` จะบันทึกไว้ในโฟลเดอร์ “${dir.name}”`:' ครั้งแรกให้เลือกโฟลเดอร์ Pictures หรือ DCIM แล้วกด “ใช้โฟลเดอร์นี้” ครั้งต่อไปไม่ต้องเลือกอีก';
+function galPaint(){const on=canGal&&val('fmt')!=='pdf';$('gal').hidden=!on;$('galDir').hidden=!on||!dir;$('save').textContent=on?'ดาวน์โหลดเป็นไฟล์':'บันทึกลงเครื่อง'}
+async function writeNew(h,file){
+ const at=file.name.lastIndexOf('.'),a=file.name.slice(0,at),z=file.name.slice(at);let name=file.name;
+ for(let n=2;;n++){try{await h.getFileHandle(name)}catch(e){if(e.name==='NotFoundError')break;throw e}name=`${a} (${n})${z}`}
+ const fh=await h.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(file);await w.close();
+ if((await fh.getFile()).size!==file.size)throw Error('size')}
+async function toGallery(pickNew){
+ const fs=files;$('gal').disabled=$('galDir').disabled=true;
+ try{
+  let h=pickNew?null:dir;
+  if(h&&await h.queryPermission({mode:'readwrite'})!=='granted'&&await h.requestPermission({mode:'readwrite'})!=='granted'){$('info').textContent='ยังไม่ได้อนุญาตให้บันทึกลงโฟลเดอร์ กดอีกครั้งแล้วเลือกอนุญาต';return}
+  if(!h)h=await showDirectoryPicker({id:'scan-pictures',mode:'readwrite',startIn:'pictures'});
+  for(const f of fs)await writeNew(h,f);
+  await keepDir(h);$('info').textContent=`บันทึก ${fs.length} ภาพไว้ใน “${h.name}” แล้ว เปิดแกลเลอรีดูได้เลย`
+ }catch(e){console.error(e);
+  if(e.name==='AbortError')$('info').textContent='ยังไม่ได้เลือกโฟลเดอร์ จึงยังไม่ได้บันทึก';
+  else if(e.name==='NotFoundError'&&dir){await keepDir(null);$('info').textContent='ไม่พบโฟลเดอร์เดิม กดอีกครั้งเพื่อเลือกโฟลเดอร์ใหม่'}
+  else $('info').textContent='บันทึกลงโฟลเดอร์นี้ไม่ได้ ลองเลือก Pictures หรือ DCIM หรือกด “ดาวน์โหลดเป็นไฟล์”'
+ }finally{$('gal').disabled=$('galDir').disabled=false;galPaint()}}
+$('gal').onclick=()=>toGallery(false);$('galDir').onclick=()=>toGallery(true);
 // Files are made before the button is pressed: phones only open the share menu straight from a tap.
 async function prepare(){
  const me=++job,fmt=val('fmt'),lo=val('q')==='lo',size=val('size');files=[];
- $('paper').hidden=fmt!=='pdf';$('save').disabled=true;$('share').disabled=true;$('info').textContent='กำลังเตรียมไฟล์…';
+ $('paper').hidden=fmt!=='pdf';galPaint();$('gal').disabled=$('galDir').disabled=$('save').disabled=true;$('share').disabled=true;$('info').textContent='กำลังเตรียมไฟล์…';
  try{
   const list=fmt==='one'?[pages[cur]]:pages,done=[];
   for(const p of list){let b=p.out,w=p.w,h=p.h;if(lo){const c=draw(await loadImg(p.out),1400);b=await toBlob(c,.6);w=c.width;h=c.height}if(me!==job)return;done.push({b,w,h})}
@@ -466,8 +494,8 @@ async function prepare(){
   else out=done.map((d,i)=>new File([d.b],base+(pages.length>1?` หน้า ${fmt==='one'?cur+1:i+1}`:'')+'.jpg',{type:'image/jpeg'}));
   if(me!==job)return;files=out;
   const tot=mb(files.reduce((s,f)=>s+f.size,0)),send=canSend(files);$('share').hidden=!send;
-  $('info').textContent=(fmt==='pdf'?`PDF ${pages.length} หน้า ขนาด ${tot}`:`ภาพ JPG ${files.length} ไฟล์ ขนาด ${tot}`)+(send?'':' เมื่อบันทึกแล้ว เปิดไฟล์และกดแชร์เพื่อส่งไป LINE อีเมล หรือแอปอื่น');
-  $('save').disabled=$('share').disabled=false
+  $('info').textContent=(fmt==='pdf'?`PDF ${pages.length} หน้า ขนาด ${tot}`:`ภาพ JPG ${files.length} ไฟล์ ขนาด ${tot}`)+(canGal&&fmt!=='pdf'?galHint():send?'':' เมื่อบันทึกแล้ว เปิดไฟล์และกดแชร์เพื่อส่งไป LINE อีเมล หรือแอปอื่น');
+  $('gal').disabled=$('galDir').disabled=$('save').disabled=$('share').disabled=false
  }catch(e){console.error(e);if(me===job)$('info').textContent='เตรียมไฟล์ไม่สำเร็จ ลองเลือก “ไฟล์เล็ก”'}}
 $('export').onclick=()=>{$('lAll').hidden=pages.length<2;if(pages.length<2&&$('fAll').checked)$('fPdf').checked=true;$('sheet').showModal();prepare()};
 $('sheet').onchange=prepare;
@@ -480,7 +508,7 @@ $('save').onclick=async()=>{
   for(const f of fs){
    if(dl)await dl.save({filename:f.name,data:f});
    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);if(fs.length>1)await new Promise(r=>setTimeout(r,400))}}
-  $('info').textContent='ส่งไฟล์ให้เครื่องบันทึกแล้ว'
+  $('info').textContent=canGal&&!dl?'ดาวน์โหลดแล้ว อยู่ในโฟลเดอร์ “ดาวน์โหลด” ของเครื่อง':'ส่งไฟล์ให้เครื่องบันทึกแล้ว'
  }catch(e){const c=e&&e.code;$('info').textContent=c==='declined'?'ยังไม่ได้บันทึก กดบันทึกอีกครั้งได้':c==='rate_limited'?'มีหน้าต่างบันทึกเปิดอยู่ รอสักครู่แล้วลองใหม่':'แอปนี้บันทึกไฟล์ไม่ได้ เปิดลิงก์เดียวกันใน Chrome หรือ Safari แล้วลองอีกครั้ง'}
  $('save').disabled=false};
 if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
